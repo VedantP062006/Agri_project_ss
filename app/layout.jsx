@@ -1,12 +1,10 @@
 import './globals.css';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import CartSidebar from '@/components/CartSidebar';
+import LayoutContent from '@/components/LayoutContent';
 
 export const metadata = {
   title: 'R.N. Agritech Services - Landscape Gardening & Agricultural Consultancy',
   description: 'Professional Landscape Gardening & Agricultural Consultancy Services in Pune',
-}
+};
 
 export default function RootLayout({ children }) {
   return (
@@ -23,13 +21,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
-        <Navbar />
-        <CartSidebar />
-        
-        {/* The 'children' prop is whatever page the user is currently on */}
-        <main>{children}</main>
-        
-        <Footer />
+        <LayoutContent>{children}</LayoutContent>
       </body>
     </html>
   );

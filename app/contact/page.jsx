@@ -12,6 +12,7 @@ export default function ContactPage() {
   });
 
   const [formStatus, setFormStatus] = useState('idle'); // 'idle' | 'submitting' | 'success'
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -21,15 +22,32 @@ export default function ContactPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormStatus('submitting');
+    setError('');
 
-    // Simulate an API network request delay
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    setFormStatus('success');
-    setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setFormStatus('success');
+        setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+      } else {
+        setError(data.error || 'Failed to send message. Please try again.');
+        setFormStatus('idle');
+      }
+    } catch (err) {
+      console.error(err);
+      setError('Network error. Please try again.');
+      setFormStatus('idle');
+    }
 
     // Reset status message after 3 seconds
-    setTimeout(() => setFormStatus('idle'), 3000);
+    setTimeout(() => {
+      setFormStatus('idle');
+    }, 3000);
   };
 
   return (
@@ -88,6 +106,12 @@ export default function ContactPage() {
             <h3>Send Us a Message</h3>
             
             <form onSubmit={handleSubmit} className="modern-contact-form">
+              {error && (
+                <div style={{ color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '10px 14px', borderRadius: '6px', marginBottom: '16px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <i className="fas fa-exclamation-circle"></i>
+                  {error}
+                </div>
+              )}
               <div className="form-row-two-col">
                 <div className="form-group">
                   <label htmlFor="name">Your Name</label>
