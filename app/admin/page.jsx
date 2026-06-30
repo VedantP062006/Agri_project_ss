@@ -27,7 +27,7 @@ export default function AdminLoginPage() {
       if (data.ok) {
         localStorage.setItem('admin_token', data.token);
         localStorage.setItem('admin_user', JSON.stringify(data.admin));
-        router.push('/admin/dashboard');
+        router.push('/');
       } else {
         setError(data.error || 'Login failed.');
       }

@@ -14,6 +14,17 @@ export default function Navbar() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // Check if admin is logged in
+  useEffect(() => {
+    const checkAdmin = () => {
+      setIsAdmin(!!localStorage.getItem('admin_token'));
+    };
+    checkAdmin();
+    window.addEventListener('storage', checkAdmin);
+    return () => window.removeEventListener('storage', checkAdmin);
+  }, []);
 
   const notifRef = useRef(null);
   const userRef = useRef(null);
@@ -77,6 +88,18 @@ export default function Navbar() {
         </ul>
 
         <div className="nav-icons">
+
+          {/* ── Admin Dashboard Button ─────────────── */}
+          {isAdmin && (
+            <Link
+              href="/admin/dashboard"
+              className="nav-admin-dashboard-btn"
+              title="Admin Dashboard"
+            >
+              <i className="fas fa-tachometer-alt" />
+              <span>Dashboard</span>
+            </Link>
+          )}
 
           {/* ── Notification Bell ──────────────────────── */}
           <div className="nav-icon-wrapper" ref={notifRef}>

@@ -23,6 +23,9 @@ export default function AdminProductsPage() {
   const [formData, setFormData] = useState({
     name: '', category: 'Plants', subcategory: '', price: '', description: '', image: '', size: '', stock: '',
   });
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [uploadTab, setUploadTab] = useState('upload'); // 'upload' or 'url'
 
   useEffect(() => {
     if (!localStorage.getItem('admin_token')) {
@@ -49,6 +52,8 @@ export default function AdminProductsPage() {
   const openAddModal = () => {
     setEditingProduct(null);
     setFormData({ name: '', category: activeTab, subcategory: '', price: '', description: '', image: '', size: '', stock: '' });
+    setUploadTab('upload');
+    setUploadError('');
     setShowModal(true);
   };
 
@@ -64,12 +69,48 @@ export default function AdminProductsPage() {
       size: product.size,
       stock: product.stock,
     });
+    setUploadTab(product.image ? 'upload' : 'url');
+    setUploadError('');
     setShowModal(true);
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setUploadError('');
+
+    try {
+      const data = new FormData();
+      data.append('file', file);
+
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        body: data,
+      });
+
+      const result = await res.json();
+      if (result.ok) {
+        setFormData((prev) => ({ ...prev, image: result.imageUrl }));
+      } else {
+        setUploadError(result.error || 'Failed to upload image.');
+      }
+    } catch (err) {
+      console.error('Upload error:', err);
+      setUploadError('Network error uploading image.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setFormData((prev) => ({ ...prev, image: '' }));
   };
 
   const handleSubmit = async (e) => {
@@ -295,8 +336,96 @@ export default function AdminProductsPage() {
               </div>
 
               <div className="admin-form-group">
-                <label>Image URL</label>
-                <input type="text" name="image" value={formData.image} onChange={handleInputChange} placeholder="/assets/plant-name.jpeg" />
+                <label>Product Image</label>
+                
+                <div className="admin-image-upload-wrapper">
+                  <div className="admin-upload-tabs">
+                    <button
+                      type="button"
+                      className={`admin-upload-tab-btn ${uploadTab === 'upload' ? 'active' : ''}`}
+                      onClick={() => setUploadTab('upload')}
+                    >
+                      <i className="fas fa-upload"></i> Upload Photo
+                    </button>
+                    <button
+                      type="button"
+                      className={`admin-upload-tab-btn ${uploadTab === 'url' ? 'active' : ''}`}
+                      onClick={() => setUploadTab('url')}
+                    >
+                      <i className="fas fa-link"></i> Image URL
+                    </button>
+                  </div>
+
+                  {uploadTab === 'upload' ? (
+                    <>
+                      {formData.image ? (
+                        <div className="admin-image-preview-container">
+                          <div className="admin-preview-thumbnail">
+                            <img src={formData.image} alt="Preview" />
+                          </div>
+                          <div className="admin-preview-details">
+                            <h4>Selected Image</h4>
+                            <p>{formData.image}</p>
+                          </div>
+                          <button
+                            type="button"
+                            className="admin-remove-image-btn"
+                            onClick={handleRemoveImage}
+                          >
+                            <i className="fas fa-trash"></i> Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="admin-file-dropzone">
+                          {uploading ? (
+                            <div className="admin-upload-loading">
+                              <span className="admin-spinner"></span>
+                              <p>Uploading image...</p>
+                            </div>
+                          ) : (
+                            <>
+                              <i className="fas fa-cloud-upload-alt upload-icon"></i>
+                              <p>Browse system documents to choose a photo</p>
+                              <span className="subtext">Supports PNG, JPG, JPEG, WEBP</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleFileUpload}
+                                style={{ display: 'none' }}
+                              />
+                            </>
+                          )}
+                        </label>
+                      )}
+                      {uploadError && (
+                        <span className="admin-upload-error-text" style={{ color: '#f87171', fontSize: '0.75rem', marginTop: '4px' }}>
+                          <i className="fas fa-exclamation-circle"></i> {uploadError}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <div className="admin-url-input-container">
+                      <input
+                        type="text"
+                        name="image"
+                        value={formData.image}
+                        onChange={handleInputChange}
+                        placeholder="/assets/plant-name.jpeg"
+                      />
+                      {formData.image && (
+                        <div className="admin-image-preview-container">
+                          <div className="admin-preview-thumbnail">
+                            <img src={formData.image} alt="Preview" />
+                          </div>
+                          <div className="admin-preview-details">
+                            <h4>Image Preview</h4>
+                            <p>{formData.image}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="admin-form-group">
