@@ -1,39 +1,27 @@
-import { readFile } from 'fs/promises';
-import path from 'path';
+import { getImage } from '@/lib/adminDb';
 
 export async function GET(request, { params }) {
   try {
     const { filename } = await params;
-    
-    // Security check: prevent directory traversal by taking only the base filename
-    const safeFilename = path.basename(filename);
-    
-    const filePath = path.join(process.cwd(), 'public', 'uploads', safeFilename);
 
-    const fileBuffer = await readFile(filePath);
+    // Look up the image in MongoDB
+    const image = await getImage(filename);
 
-    // Determine content type based on extension
-    const ext = path.extname(safeFilename).toLowerCase();
-    let contentType = 'application/octet-stream';
-    if (ext === '.jpg' || ext === '.jpeg') {
-      contentType = 'image/jpeg';
-    } else if (ext === '.png') {
-      contentType = 'image/png';
-    } else if (ext === '.webp') {
-      contentType = 'image/webp';
-    } else if (ext === '.gif') {
-      contentType = 'image/gif';
-    } else if (ext === '.svg') {
-      contentType = 'image/svg+xml';
+    if (!image) {
+      return new Response('Image not found', { status: 404 });
     }
 
-    return new Response(fileBuffer, {
+    // Convert Base64 back to binary
+    const buffer = Buffer.from(image.data, 'base64');
+
+    return new Response(buffer, {
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': image.contentType,
         'Cache-Control': 'public, max-age=31536000, immutable',
       },
     });
   } catch (error) {
-    return new Response('File not found', { status: 404 });
+    console.error('Image serving error:', error);
+    return new Response('Image not found', { status: 404 });
   }
 }

@@ -1,5 +1,4 @@
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
+import { saveImage } from '@/lib/adminDb';
 
 export async function POST(request) {
   try {
@@ -12,20 +11,27 @@ export async function POST(request) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    const base64Data = buffer.toString('base64');
 
-    // Save the file in the public/uploads folder
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-    
-    // Ensure the folder exists
-    await mkdir(uploadDir, { recursive: true });
+    // Determine content type
+    const ext = file.name.split('.').pop().toLowerCase();
+    const contentTypes = {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      svg: 'image/svg+xml',
+    };
+    const contentType = contentTypes[ext] || 'application/octet-stream';
 
-    // Generate unique name or use sanitized file name
+    // Generate unique filename
     const timestamp = Date.now();
     const sanitizedName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '');
     const filename = `${timestamp}-${sanitizedName}`;
-    const filePath = path.join(uploadDir, filename);
 
-    await writeFile(filePath, buffer);
+    // Save to MongoDB
+    await saveImage({ filename, contentType, base64Data });
 
     // Return the public-facing URL
     const imageUrl = `/api/uploads/${filename}`;
